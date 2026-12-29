@@ -22,8 +22,13 @@ jobs:
         env:
           OPENAI_API_KEY: offline-fixture
         run: |
+          node infra/gateway-fixture.mjs configure ./gateway-test.json
           cat >compose.override.yaml <<'YAML'
           services:
+            openclaw:
+              volumes:
+                - ./gateway-test.json:/etc/anysale/openclaw.json:ro
+                - ./infra/gateway-fixture.mjs:/etc/anysale/fixture.mjs:ro
             hindsight:
               environment:
                 HINDSIGHT_API_RETAIN_EXTRACTION_MODE: chunks
@@ -49,6 +54,16 @@ jobs:
             sleep 4
           done
           exit 1
+      - name: Route one OpenResponses call through the gateway to a local model fixture
+        run: |
+          set -eu
+          . ./.env
+          docker compose --profile agents exec -d openclaw node /etc/anysale/fixture.mjs
+          sleep 2
+          curl -fsS --max-time 60 -H "Authorization: Bearer $OPENCLAW_GATEWAY_TOKEN" -H "Content-Type: application/json" \
+            http://127.0.0.1:18789/v1/responses \
+            --data '{"model":"openclaw/default","instructions":"Return JSON.","input":[{"type":"message","role":"user","content":[{"type":"input_text","text":"anysale-probe"}]}],"max_output_tokens":1350}' \
+            | jq -e '.status == "completed" and any(.output[].content[]?; .type == "output_text" and (.text | fromjson | .ok == true))'
       - name: Exercise isolated graph memory with synthetic data and local embeddings
         run: |
           set -eu
