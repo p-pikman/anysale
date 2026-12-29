@@ -16,6 +16,9 @@ const prefix = randomUUID().slice(0, 8)
 Object.assign(process.env, {
   OWNER_EMAIL: 'owner@example.org',
   ALLOWED_EMAILS: prefix + '@example.org,' + prefix + 'g@example.org',
+  MAIL_PROVIDER: 'composio',
+  AGENT_PROVIDER: 'openai',
+  MEMORY_PROVIDER: 'off',
   COMPOSIO_CONSUMER_KEY: 'test-only',
   OPENAI_API_KEY: 'test-only',
   SALE_MODEL: 'test-model',
@@ -1014,7 +1017,7 @@ async function run() {
         tickBrief(async (req) => {
           const { messages } = JSON.parse(req.content[0].text)
           assert.equal(messages.length, 3)
-          assert.ok(messages.at(-1).viaGmail)
+          assert.ok(messages.at(-1).viaMailbox)
           return {
             source: messages[1].id,
             summary: 'Продавец уже поблагодарил за рекомендацию.',
@@ -1030,7 +1033,7 @@ async function run() {
       await page.goto(origin + '/' + pathToThread)
       await page.locator('.digest').waitFor()
       assert.equal(await page.locator('article').count(), 3)
-      await page.getByText('Отправлено из Gmail', { exact: false }).first().waitFor()
+      await page.getByText('Отправлено из почтового клиента', { exact: false }).first().waitFor()
       await shot('brief')
       await page.setViewportSize({ width: 390, height: 844 })
       await shot('briefmobile')
@@ -1104,6 +1107,15 @@ async function run() {
       await shot('mailLight')
       await page.getByText('Подключения', { exact: true }).click()
       await page.getByText('Как подключить отдельный ящик').click()
+      await page.getByText('Подключить почту', { exact: true }).first().click()
+      await page.getByLabel('Адрес почты').fill('shop@example.org')
+      await page.locator('.dialog select').first().selectOption('pop3')
+      await page.getByText('POP3 загружает', { exact: false }).waitFor()
+      await page.getByText('Логин и отдельный пароль SMTP').click()
+      await page.getByText('Другой вход для SMTP').click()
+      await page.getByLabel('Пароль SMTP', { exact: true }).waitFor()
+      await noOverflow()
+      await page.keyboard.press('Escape')
       await noOverflow()
       await page.setViewportSize({ width: 1366, height: 840 })
       console.log(
@@ -1422,6 +1434,8 @@ async function run() {
 }
 try {
   await run()
+  const { stackSuite } = await import('./stack.integration.mjs')
+  await stackSuite()
 } catch (e) {
   console.error(e.stack?.slice(0, 900))
   process.exitCode = 1

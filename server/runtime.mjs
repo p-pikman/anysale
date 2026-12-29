@@ -16,6 +16,7 @@ import {
   exclusive,
   sql,
 } from './cms.mjs'
+import { nativeReceipt } from './mail-sync.mjs'
 import { send, gmail, verify, mailbox, attachments, syncAll } from './mail.mjs'
 import { triage, plan, makeDraft } from './agent.mjs'
 import { submitWeb } from './browser.mjs'
@@ -192,10 +193,12 @@ async function processAction(id) {
 export async function reconcile(a, c) {
   check(a.status === 'unknown' && a.channel === 'email', 'Автосверка доступна только для почты', 400)
   const box = await mailbox(c)
-  const found = await gmail(box, 'messages', {
-    q: 'in:sent rfc822msgid:' + a.identity + '@' + messageDomain,
-    maxResults: 2,
-  })
+  const found = box.protocol
+    ? await nativeReceipt(box, a)
+    : await gmail(box, 'messages', {
+        q: 'in:sent rfc822msgid:' + a.identity + '@' + messageDomain,
+        maxResults: 2,
+      })
   const m = found.messages?.[0]
   if (m && found.messages.length === 1)
     await edit('activity', a.id, {

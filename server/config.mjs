@@ -1,3 +1,5 @@
+import { credentials } from './mail-native.mjs'
+import { stackSettings } from './stack.mjs'
 import path from 'node:path'
 
 export function readConfig(env) {
@@ -30,7 +32,26 @@ export function readConfig(env) {
       throw new Error('Local mode requires a loopback origin and non-production NODE_ENV')
   } else {
     if (origin.protocol !== 'https:') throw new Error('Configure an HTTPS origin')
-    requireValue('COMPOSIO_CONSUMER_KEY')
+  }
+  const mailProvider =
+    env.MAIL_PROVIDER || (env.COMPOSIO_CONSUMER_KEY && !env.MAIL_HOST ? 'composio' : 'native')
+  if (!['native', 'composio'].includes(mailProvider)) throw Error('Invalid MAIL_PROVIDER')
+  let systemMail = { address: owner }
+  if (!preview && mailProvider === 'composio') systemMail.key = requireValue('COMPOSIO_CONSUMER_KEY')
+  if (!preview && mailProvider === 'native') {
+    const result = credentials.safeParse({
+      host: requireValue('MAIL_HOST'),
+      protocol: env.MAIL_PROTOCOL || 'imap',
+      smtpHost: requireValue('SMTP_HOST'),
+      smtpPort: Number(env.SMTP_PORT || 465),
+      user: env.MAIL_USER || undefined,
+      password: requireValue('MAIL_PASSWORD'),
+      smtpUser: env.SMTP_USER || undefined,
+      smtpPassword: env.SMTP_PASSWORD || undefined,
+    })
+    if (!result.success)
+      throw Error('Check MAIL_PROTOCOL, MAIL_HOST, SMTP_HOST, SMTP_PORT and mail credentials')
+    systemMail = { address: owner, ...result.data }
   }
   const secret = requireValue('PAYLOAD_SECRET')
   if (secret.length < 48) throw new Error('Use at least 48 characters for PAYLOAD_SECRET')
@@ -64,5 +85,15 @@ export function readConfig(env) {
   if (!['yes', 'no'].includes(env.ARCHIVE_OWNER_MAIL ?? 'no'))
     throw new Error('Invalid ARCHIVE_OWNER_MAIL')
   const archiveOwnerMail = !preview && env.ARCHIVE_OWNER_MAIL === 'yes'
-  return { owner, allowed, secret, pool, preview, messageDomain, archiveOwnerMail }
+  return {
+    stack: stackSettings(env, preview),
+    systemMail,
+    owner,
+    allowed,
+    secret,
+    pool,
+    preview,
+    messageDomain,
+    archiveOwnerMail,
+  }
 }

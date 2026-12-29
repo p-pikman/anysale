@@ -1,4 +1,5 @@
-import { preview } from './settings.mjs'
+import { credentials } from './mail-native.mjs'
+import { preview, systemMail } from './settings.mjs'
 import { mkdir } from 'node:fs/promises'
 import { deleteItem, deleteShelf, restoreStatus, deletionPreview, deleteCampaign } from './catalog.mjs'
 import { installConversations } from './conversations.mjs'
@@ -69,7 +70,11 @@ api.use(express.json({ limit: '400kb' }))
 installAuth(api)
 installArchive(api)
 const title = z.string().trim().min(1).max(130)
-const safeVault = ({ cipher, ...publicData }) => publicData
+const safeVault = ({ cipher, ...publicData }) => ({
+  ...publicData,
+  transport:
+    publicData.label === 'system' ? systemMail.protocol?.toUpperCase() || 'Gmail' : publicData.label,
+})
 const scope = async (user) => {
   const families = (
     await query('families', {
@@ -420,21 +425,33 @@ api.post(
 )
 api.post('/mail', async (req, res) => {
   const email = emailOf(req.body.address)
-  const key = z
-    .string()
-    .regex(/^ck_[A-Za-z0-9_-]+$/)
-    .parse(req.body.key?.trim())
+  check(!preview && (await enabled('email')), 'Подключения почты отключены', 409)
+  await limit('connect-mail:' + req.user.id, 10, 600)
+  const config =
+    systemMail.key && !req.body.protocol
+      ? {
+          key: z
+            .string()
+            .regex(/^ck_[A-Za-z0-9_-]+$/)
+            .parse(req.body.key),
+        }
+      : credentials.parse({
+          ...req.body,
+          user: req.body.user || undefined,
+          smtpUser: req.body.smtpUser || undefined,
+          smtpPassword: req.body.smtpPassword || undefined,
+        })
   check(email === req.user.email || email !== owner, 'Этот ящик закреплён за администратором')
   check(req.body.archive === true, 'Подтвердите хранение почты в личном архиве', 400)
-  await verify({ address: email, key })
   const existing = await first('vault', { person: req.user.id, kind: 'mail', address: email })
   check(existing?.label !== 'system')
+  await verify({ address: email, ...config })
   const data = {
     person: req.user.id,
     kind: 'mail',
-    label: 'Composio Gmail',
+    label: config.key ? 'Composio Gmail' : config.protocol.toUpperCase() + ' · SMTP',
     address: email,
-    cipher: seal({ key }),
+    cipher: seal(config),
   }
   const doc = existing ? await edit('vault', existing.id, data) : await add('vault', data)
   res.json(safeVault(doc))
@@ -620,7 +637,7 @@ async function command(c, user, b) {
         sync(box, await list('campaigns', { mailbox: c.mailbox, creator: c.creator })),
       )
       const account = await byId('vault', c.mailbox)
-      if (account?.person === c.creator)
+      if (!box.protocol && account?.person === c.creator)
         archiveAccount(account).catch(() => console.warn('Archive sync deferred', account.id))
       return { ok: true }
     }

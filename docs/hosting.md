@@ -7,7 +7,7 @@ Use a single host with PostgreSQL 17 and a Node.js process running as an unprivi
 ## Existing PostgreSQL
 
 1. Install Node.js from [the version file](../.nvmrc), clone the repository and run `npm ci`.
-2. Run `npm run configure`. It generates three independent random values, writes a new `.env` and leaves an existing file alone. Process environment variables take precedence.
+2. Run `npm run configure`. It generates independent secrets and an installation namespace, writes a new `.env` and leaves an existing file alone. Process environment variables take precedence.
 3. Create a fresh database and a role that owns it. Set `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` and `SALE_DB` in `.env`. Use a local connection or provide a separately secured connection to the database. Never share this database with another application.
 4. For a preview, leave the other defaults alone. For a connected installation, read the next section **before initializing**.
 5. Run `npm run db:init` once with `NODE_ENV=development`. This creates Payload tables, worker triggers and the initial owner. A nonempty public schema stops the installer. A failed partial install needs investigation or a new empty database.
@@ -21,18 +21,19 @@ Do this on a fresh instance with real credentials kept outside Git. Keep a previ
 | --- | --- |
 | `LOCAL_PREVIEW` | Explicitly set to `no` to enable integrations. Preview requires a loopback origin. |
 | `ORIGIN` | Exact public HTTPS origin with no trailing slash, e.g. `https://sales.example.org`. |
-| `OWNER_EMAIL` | Address of the Gmail account connected in Composio. This becomes the administrator on first install. |
+| `OWNER_EMAIL` | Address authorized by the sales SMTP server. This becomes the administrator on first install. |
 | `ALLOWED_EMAILS` | Comma-separated additional sign-in addresses. The owner is always included. Review group membership separately in **Доступ**. |
-| `COMPOSIO_CONSUMER_KEY` | Consumer key for a connection authorized for that Gmail account. Required for live sign-in. |
+| `MAIL_PROVIDER`, `MAIL_PROTOCOL` | Use `native` and `imap` or `pop3`. See [mail settings](mail.md) for all fields and legacy Composio support. |
+| `MAIL_HOST`, `MAIL_PASSWORD`, `SMTP_HOST`, `SMTP_PORT` | Provider hosts, app password and outgoing port 465 or 587. |
 | `ARCHIVE_OWNER_MAIL` | Set to `yes` to import the owner's mailbox into the searchable archive. The default is off. Sales thread synchronization is separate. |
 | `MESSAGE_ID_DOMAIN` | Optional domain for outgoing Message-ID headers. Defaults to the origin hostname. Keep it stable for reconciliation. |
-| `OPENAI_API_KEY`, `SALE_MODEL` | Optional. Provide both for the built-in agent. See [agent capabilities](agents.md). |
+| `OPENAI_API_KEY`, `SALE_MODEL` | The bundled [OpenClaw and Hindsight services](stack.md) and optional web research use the selected provider and model. Configure budgets first. |
 | `MEDIA` | Private directory for uploads, outside public directories and any web-server document root. |
 | `PAYLOAD_SECRET` | Persistent high-entropy secret of at least 48 characters. |
 | `VAULT_KEY` | Separate 32-byte key encoded as 64 hex characters. Losing this key makes stored credentials unreadable. |
 | `NODE_ENV` | Use `development` for the one-time setup. Set to `production` before starting live processes. |
 
-Use the [Composio connection dashboard](https://connect.composio.dev/) and connect the intended Gmail account. The application uses the MCP endpoint with `COMPOSIO_PROXY_EXECUTE` for profile, message and thread operations. Large responses may require `COMPOSIO_REMOTE_WORKBENCH`. Check the authorized account before enabling delivery. Additional mailbox connections require explicit archive consent in the UI.
+Set up [direct mail](mail.md), then [start the agent services](stack.md) or configure your own providers. Run `npm run doctor` after database initialization and build. A successful check verifies service reachability and mailbox authentication. Test actual delivery and model output separately.
 
 ### Serving the app
 
@@ -62,11 +63,11 @@ Start one supervised `npm start` process. It serves the web build and runs the d
 
 ## Data and backups
 
-PostgreSQL stores catalog details, contacts, user sessions, activities, messages, agent outputs and jobs. Campaign members share associated sales history. The personal mail archive is scoped to the connected user. Archive sync can copy unrelated sent and received messages, their text and attachment metadata. The archive excludes spam, trash, drafts and chats. Treat imported mail as sensitive even when an automatic code filter is active. Removing access or disconnecting a provider does not erase existing copies.
+PostgreSQL stores catalog details, contacts, user sessions, activities, messages, agent outputs and jobs. Campaign members share associated sales history. The personal mail archive is scoped to the connected user. Archive sync can copy unrelated sent and received messages, their text and attachment metadata. IMAP reads the Inbox and advertised Sent folder. POP3 sees whatever the server exposes. Treat imported mail as sensitive even when an automatic code filter is active. Removing access or disconnecting a provider does not erase existing copies.
 
 Secrets for added accounts and agents are encrypted in the vault. The database, ordinary messages, uploads, environment and backups still require private storage. Protect the host, restrict filesystem permissions, and define retention before connecting a mailbox.
 
-Back up the database, media and configuration together. Store the vault key separately from data backups. Test a restore in an isolated environment with workers stopped and outbound traffic disabled. Keep the previous application revision for rollback. There is no automated upgrade path from older private deployments.
+Back up the database, media, Hindsight data volume and configuration together. Store the vault key separately from data backups. Test a restore in an isolated environment with workers stopped and outbound traffic disabled. Keep the previous application revision for rollback. There is no automated upgrade path from older private deployments.
 
 ## Troubleshooting
 

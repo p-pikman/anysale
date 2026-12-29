@@ -13,6 +13,10 @@ All paths below start with `/api`. Send an exact `Origin` header on writes. Use 
 
 A typical failure is a JSON object with an `error` message. Check the HTTP status first. Expect 400 for bad input, 401 for a missing session, 403 or 404 for inaccessible records, 409 for conflicting state and 429 for rate limits. Refresh before submitting a stale change. Never blindly retry a delivery.
 
+## Mail connections
+
+Authenticated `POST /mail` accepts `address`, `protocol` (imap or pop3), `host`, `password`, `smtpHost`, numeric `smtpPort` and explicit `archive: true`. Optional fields are `user`, `smtpUser` and `smtpPassword`. Use an HTTPS session. The server authenticates both connections before storing credentials and returns account metadata. Reconnecting the same user's address updates that account. `POST /mail/:id/remove` requires an unlinked personal mailbox. `POST /archive/sync` requests an asynchronous refresh. See [protocol limits](mail.md).
+
 ## Read paths
 
 | Method and path | Use |

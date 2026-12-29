@@ -45,8 +45,8 @@ export function describe(slug, d, prev, op) {
       kind: d.channel,
       occurred: fresh ? d.occurred : common.occurred,
       title:
-        fresh && d.status === 'sent' && d.details?.source === 'gmail-external'
-          ? 'Отправлено из Gmail'
+        fresh && d.status === 'sent' && ['gmail-external', 'mail-external'].includes(d.details?.source)
+          ? 'Отправлено из почтового клиента'
           : resolved
             ? d.status === 'inbox'
               ? 'Письмо разобрано'

@@ -23,7 +23,7 @@ The web interface is currently in Russian. The docs are in English with a [Russi
 
 ## Try it locally
 
-Use Node.js 24 from [`.nvmrc`](.nvmrc), npm, and Docker Compose v2 with a running Docker engine. Compose runs PostgreSQL only. You can also [use an existing PostgreSQL server](docs/hosting.md#existing-postgresql).
+Use Node.js 24 from [`.nvmrc`](.nvmrc), npm, and Docker Compose v2 with a running Docker engine. The preview starts only PostgreSQL. The separate agents profile includes OpenClaw and Hindsight. You can also [use an existing PostgreSQL server](docs/hosting.md#existing-postgresql).
 
 ```sh
 git clone https://github.com/p-pikman/anysale.git
@@ -45,9 +45,11 @@ Open [127.0.0.1:5221](http://127.0.0.1:5221) in Chromium. Enter `owner@example.o
 
 ## Connect a real workspace
 
-Use a separate database, a dedicated Gmail account connected through Composio, and an HTTPS origin. Read [what gets stored](docs/hosting.md#data-and-backups) before enabling real mail. The API process also runs the delivery worker. Run the optional planner separately.
+Use a separate database, an HTTPS origin and [a dedicated mailbox](docs/mail.md). Connect directly with IMAP or POP3 for incoming mail and SMTP for delivery. IMAP also imports replies from your other mail clients when the provider exposes a Sent folder. Read [what gets stored](docs/hosting.md#data-and-backups) before enabling real mail. The API process also runs the delivery worker. Run the optional planner separately.
 
-You can route tasks to OpenAI Responses, compatible chat endpoints, Dify or a JSON webhook. The [agent guide](docs/agents.md) explains the capabilities and limits of each. Model calls may incur costs. Website automation depends on the target site's forms, access rules and verification requirements.
+The connected defaults are **[OpenClaw and Hindsight](docs/stack.md)**. OpenClaw handles agent requests. Hindsight adds separate market and negotiation memories per campaign. The planner can keep working from PostgreSQL when memory is offline. Run `npm run doctor` to check setup without sending mail or using paid inference.
+
+You can also route tasks to OpenAI Responses, compatible chat endpoints, Dify or a JSON webhook. The [agent guide](docs/agents.md) explains the capabilities and limits of each. Model calls may incur costs. Website automation depends on the target site's forms, access rules and verification requirements.
 
 **Review is the default.** A campaign can opt into automatic email and form submissions for configured recipients and URLs. Public listings still need review. The planner recommends actions and records evidence. A sale is recorded by a person.
 

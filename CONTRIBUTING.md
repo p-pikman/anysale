@@ -10,6 +10,8 @@ Small fixes, documentation, tests, translations and reports with a reproducible 
 
 ## Run the checks
 
+The mail tests use OpenSSL to generate a one-day certificate in a temporary directory. Install OpenSSL on PATH or use Git for Windows with its bundled OpenSSL. No external mailbox or model key is needed.
+
 Use the Node version from [`.nvmrc`](.nvmrc) and run these commands from the repository root.
 
 ```sh

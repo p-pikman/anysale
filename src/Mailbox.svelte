@@ -273,17 +273,17 @@
                   <Paperclip size={15} />{f.name} · {Math.ceil(f.bytes / 1024)} КБ
                 </div>{/each}
               <div class="actions">
-                <a
-                  class="linkish"
-                  href={'https://mail.google.com/mail/u/?authuser=' +
-                    encodeURIComponent(m.account) +
-                    '#all/' +
-                    m.mid}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Оригинал в Gmail<ExternalLink size={15} />
-                </a>
+                {#if !m.mid.startsWith('n_')}<a
+                    class="linkish"
+                    href={'https://mail.google.com/mail/u/?authuser=' +
+                      encodeURIComponent(m.account) +
+                      '#all/' +
+                      m.mid}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Оригинал в Gmail<ExternalLink size={15} />
+                  </a>{/if}
                 {#if m.activity}<button class="linkish" onclick={() => follow({ activity: m.activity })}>
                     Событие кампании<ChevronRight size={15} />
                   </button>{/if}

@@ -10,7 +10,12 @@ flowchart LR
   CMS --> DB[(PostgreSQL)]
   API --> Jobs[Delivery and sync]
   Jobs --> DB
-  Jobs --> Mail[Composio and Gmail]
+  Jobs --> Mail[IMAP or POP3 and SMTP]
+  Jobs -. legacy .-> Gmail[Composio]
+  DB --> Queue[Memory queue]
+  Queue --> Graph[(Hindsight)]
+  Graph --> Planner
+  Models --> Gateway[OpenClaw]
   Jobs --> Browser[Playwright]
   DB --> Planner[Separate planner]
   Planner --> DB
@@ -18,6 +23,8 @@ flowchart LR
   Jobs --> Models
   API --> Models
 ```
+
+[Mail transports](mail.md) keep provider credentials on the server. The [agent stack](stack.md) stores event references in a PostgreSQL queue and separates graph memory by campaign. The provider registry can override each task. The worker checks delivery permissions at execution.
 
 ## Ownership and relationships
 

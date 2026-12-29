@@ -114,7 +114,9 @@
           </span>
           <span class="grow">
             <b>{m.status === 'sent' ? 'Кому' : 'От кого'} · {m.target}</b><small>
-              {day(m.occurred)}{m.external && m.status === 'sent' ? ' · Отправлено из Gmail' : ''}
+              {day(m.occurred)}{m.external && m.status === 'sent'
+                ? ' · Отправлено из почтового клиента'
+                : ''}
             </small>
           </span>
           <ChevronDown size={16} />

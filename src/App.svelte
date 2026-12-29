@@ -12,6 +12,7 @@
   import AgentAnswer from './AgentAnswer.svelte'
   import { onMount, tick } from 'svelte'
   import Feed from './Feed.svelte'
+  import MailConnection from './MailConnection.svelte'
   import Mailbox from './Mailbox.svelte'
   import {
     Route,
@@ -220,7 +221,7 @@
     family: 'Управление доступом',
     editAgent: 'Редактировать с агентом',
     profile: 'Мой кабинет',
-    mail: 'Подключить Gmail',
+    mail: 'Подключить почту',
     platform: 'Доступ к площадке',
     draft: 'Проект обращения',
     event: 'Подробности',
@@ -1519,9 +1520,10 @@
             <h1>Почта</h1>
             {#if !base.accounts.length || mailTab === 'settings'}<button
                 class="btn btn-primary"
-                onclick={() => open('mail')}
+                disabled={base.features.email === false}
+                onclick={() => open('mail', { protocol: 'imap', smtpPort: 465 })}
               >
-                <Plus />Подключить Gmail
+                <Plus />Подключить почту
               </button>{/if}
           </div>
           <div class="tabs-row">
@@ -1545,7 +1547,7 @@
               {#each base.accounts as account}
                 <div class="row">
                   <Mail />
-                  <div class="grow"><b>{account.address}</b><small>Gmail · Composio MCP</small></div>
+                  <div class="grow"><b>{account.address}</b><small>{account.transport}</small></div>
                   <button
                     class="btn"
                     disabled={account.label === 'system'}
@@ -1559,21 +1561,10 @@
             <details class="sheet panel fold">
               <summary>Как подключить отдельный ящик<ChevronDown size={16} /></summary>
               <p>
-                Создайте бесплатный Gmail, подключите его к Composio и добавьте ящик в кабинет. Выбирать
-                адрес отправителя можно отдельно для каждой кампании.
+                Включите IMAP или POP3 и SMTP в настройках своей почты. Узнайте адреса серверов у
+                провайдера и создайте пароль приложения, если потребуется. После проверки выберите ящик в
+                каналах продаж.
               </p>
-              <div class="actions">
-                <a
-                  class="btn"
-                  href="https://accounts.google.com/signup"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Создать Gmail<ExternalLink />
-                </a><a class="btn" href="https://connect.composio.dev" target="_blank" rel="noreferrer">
-                  Открыть Composio<ExternalLink />
-                </a>
-              </div>
             </details>
           {/if}
         {:else if page === 'settings' && c}
@@ -1858,7 +1849,7 @@
                 Сохранённые в кампании данные входа на площадки удалятся. Аккаунты на сайтах сохранятся.
               </p>{/if}
             <p>
-              Письма в Gmail и личном архиве сохранятся. Внешние объявления останутся на площадках{d.listings
+              Письма в почте и личном архиве сохранятся. Внешние объявления останутся на площадках{d.listings
                 ? ' (в кампании отмечено публикаций — ' + d.listings + ')'
                 : ''}.
             </p>
@@ -2110,30 +2101,7 @@
             </div>
           </details>
         {:else if modal === 'mail'}
-          <label>Адрес Gmail<input type="email" required bind:value={d.address} /></label>
-          <label class="check">
-            <input type="checkbox" class="checkbox" required bind:checked={d.archive} />Сохранять
-            входящие и отправленные письма в моём личном архиве. Служебные коды исключены.
-          </label>
-          <label>
-            Consumer API key Composio<input
-              type="password"
-              placeholder="ck_…"
-              required
-              autocomplete="off"
-              bind:value={d.key}
-            />
-          </label>
-          <small>
-            Получите ключ подключения Gmail на <a
-              class="link"
-              href="https://connect.composio.dev"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Composio
-            </a>. После проверки укажите ящик в каналах продаж.
-          </small>
+          <MailConnection bind:d />
         {:else if modal === 'platform'}
           <label>
             Страница входа<input required type="url" bind:value={d.url} placeholder="https://…" />
@@ -2397,7 +2365,7 @@
             >
               Открыть цепочку писем<ChevronRight size={16} />
             </a>{/if}
-          {#if d.mail || d.details.mid}
+          {#if d.mail || (d.details.mid && !d.details.mid.startsWith('n_'))}
             <details class="fold">
               <summary>Открыть в почте<ChevronDown size={16} /></summary>
               <div class="field-stack">
@@ -2408,7 +2376,7 @@
                   >
                     <Sparkles size={16} />Разобрать в личном архиве
                   </button>{/if}
-                {#if d.details.mid}<a
+                {#if d.details.mid && !d.details.mid.startsWith('n_')}<a
                     class="linkish"
                     href={'https://mail.google.com/mail/u/0/#all/' + d.details.mid}
                     target="_blank"
@@ -2522,7 +2490,7 @@
                   type="button"
                   onclick={() => decision('check')}
                 >
-                  Проверить отправленные в Gmail
+                  Проверить отправленные
                 </button>{/if}
             </div>
           {/if}
@@ -2543,7 +2511,9 @@
                   ? 'На согласование'
                   : modal === 'campaign'
                     ? 'Создать кампанию'
-                    : 'Сохранить'}
+                    : modal === 'mail'
+                      ? 'Проверить и подключить'
+                      : 'Сохранить'}
           </button>{/if}
       </form>
     </div>

@@ -3,14 +3,14 @@ import { briefOf } from './conversations.mjs'
 import { connectConversations } from './thread-sync.mjs'
 import { linkArchive, citationGuide } from './references.mjs'
 import { simpleParser } from 'mailparser'
-import { add, list, byId, hash, sql, check, open, exclusive, pageOf, enabled } from './cms.mjs'
+import { add, first, list, byId, hash, sql, check, open, exclusive, pageOf, enabled } from './cms.mjs'
 import { baseMailbox, gmail } from './mail.mjs'
 import { ask } from './agent.mjs'
 import { z } from 'zod'
 import { limit } from './auth.mjs'
 
-const secretMail =
-  /anysale · код|код (?:для )?входа|код (?:доступа|подтверждения)|подтвердите (?:адрес|почту|вход)|парол[ья]|verification (?:code|link)|verify (?:your|my)|one.time (?:password|code)|(?:sign|log)[- ]?in (?:link|code)|security (?:code|alert)|reset (?:your )?password|mot de passe|confirmez votre|code de (?:vérification|connexion)|lien de connexion|magic link|(?:^|\s)otp\b/i
+import { secretMail } from './mail-filter.mjs'
+import { syncNative } from './mail-sync.mjs'
 const boxOf = (a) => (a.label === 'system' ? baseMailbox : { address: a.address, ...open(a.cipher) })
 const valid = (id) => typeof id === 'string' && /^[a-zA-Z0-9_-]{5,150}$/.test(id)
 const clean = (s) =>
@@ -84,6 +84,7 @@ const mayArchive = (account) => !preview && (account.label !== 'system' || archi
 export async function archiveAccount(account) {
   if (!mayArchive(account)) return { saved: 0, failed: 0 }
   const box = boxOf(account)
+  if (box.protocol) return syncNative(account, box)
   const person = account.person
   const key = hash(person + ':' + box.address)
   return exclusive('archive:' + key, async () => {
@@ -173,6 +174,13 @@ export async function archiveAll() {
   for (const a of await list('vault', { kind: 'mail' })) {
     if ((await byId('people', a.person))?.status !== 'active') continue
     try {
+      // Direct mail already imports both views during a campaign sync.
+      if (
+        mayArchive(a) &&
+        boxOf(a).protocol &&
+        (await first('campaigns', { mailbox: a.id, creator: a.person }))
+      )
+        continue
       const result = await archiveAccount(a)
       if (result.saved || result.failed) console.log('Archive', a.id, result)
     } catch (e) {

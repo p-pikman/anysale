@@ -7,10 +7,12 @@ function oneAddress(line) {
   const address = found.length === 1 ? found[0]?.address?.toLowerCase() : ''
   return /^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(address) ? address : null
 }
-export async function connectConversations(account, address, preview = false) {
+export async function connectConversations(account, address, preview = false, native = false) {
   const args = [account.person, account.id, address]
-  const { rows } = await sql.query(
-    `WITH anchors AS (
+  const { rows } = native
+    ? { rows: [] }
+    : await sql.query(
+        `WITH anchors AS (
     SELECT t.external_id, min(t.id) AS thread, array_agg(DISTINCT lower(a.target)) AS targets
     FROM threads t JOIN campaigns c ON c.id=t.campaign_id AND c.creator_id=$1 AND c.mailbox_id=$2
     JOIN activity a ON a.campaign_id=c.id AND a.lot_id=t.lot_id AND a.thread_id=t.id AND a.channel='email'
@@ -25,8 +27,8 @@ export async function connectConversations(account, address, preview = false) {
       AND NOT EXISTS(SELECT 1 FROM activity a JOIN campaigns c ON c.id=a.campaign_id
         WHERE c.mailbox_id=$2 AND a.details_mid=m.mid AND a.channel='email')
     ORDER BY m.occurred,m.id`,
-    args,
-  )
+        args,
+      )
   let linked = 0
   for (const r of rows) {
     const sent = r.direction === 'sent'
@@ -92,7 +94,7 @@ export async function connectConversations(account, address, preview = false) {
       JOIN activity s ON s.campaign_id=a.campaign_id AND s.thread_id=a.thread_id AND s.lot_id=a.lot_id
         AND lower(s.target)=lower(a.target) AND s.status='sent' AND s.occurred>a.occurred
       WHERE a.status='inbox' AND a.details_handled_at IS NULL AND a.channel='email' AND s.channel='email'
-        AND (s.details_source='gmail-external' OR a.details_source='gmail-external')
+        AND (s.details_source IN ('gmail-external','mail-external') OR a.details_source IN ('gmail-external','mail-external'))
       LIMIT 100`,
       args.slice(0, 2),
     )

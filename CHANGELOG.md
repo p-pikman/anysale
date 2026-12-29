@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- [Direct mail](docs/mail.md) with read-only IMAP, POP3 UIDL and SMTP over TLS. Added mailbox setup in the web app and retained the Composio transport for upgrades.
+- [OpenClaw and Hindsight](docs/stack.md) as connected defaults, with independent graph memory per campaign, retries, corrections and deletion handling.
+- Configuration diagnostics with `npm run doctor`, a graph queue indicator and expanded browser, protocol and container tests.
+- [Upgrade instructions](docs/stack.md#upgrade-from-01). The API creates new bookkeeping tables on startup. Keep the original vault keys and back up before upgrading.
+
 ## 0.1.0
 
 First public source release.

@@ -3,11 +3,25 @@ import { tickBrief } from './conversations.mjs'
 import { tickPlanner } from './planner.mjs'
 import { setTimeout as delay } from 'node:timers/promises'
 
-import { preview } from './settings.mjs'
+import { drainMemory } from './memory.mjs'
+import { stack, preview } from './settings.mjs'
 if (preview) throw new Error('Planner disabled in local preview')
 const stop = new AbortController()
 process.once('SIGTERM', () => stop.abort())
 process.once('SIGINT', () => stop.abort())
+// A slow memory model must never block the planner or the HTTP process.
+async function memoryLoop() {
+  while (!stop.signal.aborted) {
+    let state = 'retry'
+    try {
+      state = await drainMemory()
+    } catch {}
+    await delay(state === 'retry' ? 60000 : ['idle', 'off'].includes(state) ? 20000 : 2000, null, {
+      signal: stop.signal,
+    }).catch(() => {})
+  }
+}
+if (stack.memory) void memoryLoop()
 let cleanup = 0,
   nextBrief = 0,
   failures = 0

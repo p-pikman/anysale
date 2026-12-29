@@ -19,12 +19,13 @@ The router checks a campaign override first, then the platform assignment, then 
 
 | Adapter | Contract | Limits |
 | --- | --- | --- |
-| Responses | JSON response from a Responses endpoint, including completed status and output text | For the built-in agent choose a model with low reasoning effort, JSON mode and web search. Research requests require web search. |
+| [OpenClaw](stack.md) | Default built-in OpenResponses gateway, one session per request | Dedicated gateway. Search uses a separate provider or supplied sources. |
+| Responses | JSON response from a Responses endpoint, including completed status and output text | For the direct OpenAI adapter choose a model with low reasoning effort, JSON mode and web search. Research requests require web search. |
 | Compatible chat | Standard chat completions request, output in `choices[0].message.content` | Text and images. No built-in document or web-search translation. |
 | Dify | Chat messages API with streaming events | Text only. The Dify app controls its own tools. |
 | Webhook | Versioned JSON request and a `result` object | Implement each task you assign, including its expected response shape. |
 
-The built-in Responses adapter uses `OPENAI_API_KEY` and `SALE_MODEL` from the process environment. Both must be configured together. Use a provider spending limit. Provider support for tools, documents and formats varies.
+When `AGENT_PROVIDER=openai`, the direct Responses adapter uses `OPENAI_API_KEY` and `SALE_MODEL` from the process environment. Both must be configured together. Use a provider spending limit. Provider support for tools, documents and formats varies.
 
 ### Minimal webhook
 

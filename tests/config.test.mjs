@@ -12,6 +12,9 @@ const settings = {
   SALE_DB: 'example',
   LOCAL_PREVIEW: 'no',
   MEDIA: './media',
+  MAIL_PROVIDER: 'composio',
+  AGENT_PROVIDER: 'openai',
+  MEMORY_PROVIDER: 'off',
   COMPOSIO_CONSUMER_KEY: 'test-only',
   PAYLOAD_SECRET: randomBytes(32).toString('hex'),
   VAULT_KEY: randomBytes(32).toString('hex'),
@@ -65,4 +68,41 @@ test('local codes require a loopback origin outside production', () => {
   assert.equal(read(local).preview, true)
   assert.throws(() => read({ ...local, ORIGIN: 'http://localhost.example.org' }))
   assert.throws(() => read({ ...local, NODE_ENV: 'production' }))
+})
+
+test('fresh connected installs default to native mail, OpenClaw and isolated Hindsight', () => {
+  const env = {
+    MAIL_PROVIDER: undefined,
+    COMPOSIO_CONSUMER_KEY: undefined,
+    MAIL_PROTOCOL: 'imap',
+    MAIL_HOST: 'mail.example.org',
+    MAIL_PASSWORD: 'test-only',
+    SMTP_HOST: 'mail.example.org',
+    SMTP_PORT: '587',
+    AGENT_PROVIDER: undefined,
+    MEMORY_PROVIDER: undefined,
+    OPENCLAW_GATEWAY_TOKEN: 'test-only',
+    HINDSIGHT_API_KEY: 'test-memory',
+  }
+  const config = read(env)
+  assert.equal(config.systemMail.protocol, 'imap')
+  assert.equal(config.systemMail.smtpPort, 587)
+  assert.equal(config.stack.builtin.title, 'OpenClaw')
+  assert.ok(config.stack.memory)
+  assert.equal(read({ ...env, MEMORY_PROVIDER: 'off' }).stack.memory, null)
+  assert.equal(read({ ...env, MAIL_PROTOCOL: 'pop3' }).systemMail.protocol, 'pop3')
+  for (const bad of [
+    { MAIL_PASSWORD: '' },
+    { SMTP_PORT: '25' },
+    { MAIL_HOST: '127.0.0.1' },
+    { HINDSIGHT_API_KEY: '' },
+    { OPENCLAW_URL: 'http://remote.example.org' },
+    { HINDSIGHT_URL: 'https://example.org/path' },
+    { OPENCLAW_GATEWAY_TOKEN: '' },
+  ])
+    assert.throws(() => read({ ...env, ...bad }))
+  const preview = read({ ...env, LOCAL_PREVIEW: 'yes', ORIGIN: 'http://localhost:5221' })
+  assert.equal(preview.stack.memory, null)
+  assert.equal(preview.stack.builtin.enabled, false)
+  assert.equal(preview.systemMail.password, undefined)
 })

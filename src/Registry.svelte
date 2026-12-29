@@ -71,15 +71,23 @@
       <button class="btn btn-primary" onclick={() => open('create')}><Plus />Подключить</button>
     </div>
   </div>
+  {#if admin.memory}
+    <small role="status">
+      Память Hindsight · {admin.memory.pending
+        ? 'В очереди ' + admin.memory.pending
+        : 'Очередь пуста'}{admin.memory.retrying
+        ? ' · Повторная попытка для ' + admin.memory.retrying
+        : ''}
+    </small>
+  {/if}
   {#each admin.agents as a}
     <div class="channel">
       <span class="ic"><Bot size={19} /></span>
       <div class="grow">
         <h3>{a.title}</h3>
         <small>
-          {adapters[a.adapter]} · {a.model || new URL(a.endpoint).hostname} · {a.enabled
-            ? 'Включён'
-            : 'Отключён'}
+          {a.builtin && a.title === 'OpenClaw' ? 'OpenResponses' : adapters[a.adapter]} · {a.model ||
+            new URL(a.endpoint).hostname} · {a.enabled ? 'Включён' : 'Отключён'}
         </small>
       </div>
       <div class="actions">
@@ -182,7 +190,7 @@
         {#each Object.entries(tasks) as [k, v]}
           <label>
             {v}<select bind:value={payload.routing[k]}>
-              <option value={null}>{campaign ? 'Выбор платформы' : 'Встроенный OpenAI'}</option>
+              <option value={null}>{campaign ? 'Выбор платформы' : 'Встроенный агент'}</option>
               {#each admin.agents.filter((a) => a.enabled && !(k === 'intake' && a.adapter === 'dify')) as a}<option
                   value={a.id}
                 >

@@ -4,7 +4,8 @@ import { randomBytes, createHash, createCipheriv, createDecipheriv } from 'node:
 import { installing } from './install.mjs'
 import { Pool } from 'pg'
 
-import { owner, secret, pool, preview } from './settings.mjs'
+import { installMemory } from './memory-queue.mjs'
+import { stack, owner, secret, pool, preview } from './settings.mjs'
 export { owner }
 export const sql = new Pool(pool)
 import { collections, globals, jobs } from './schema.mjs'
@@ -12,7 +13,7 @@ const config = buildConfig({
   secret,
   admin: { disable: true, user: 'people' },
   email: () => ({
-    name: 'Composio Gmail',
+    name: 'anysale mail',
     defaultFromAddress: owner,
     defaultFromName: 'anysale',
     sendEmail: async ({ to, subject, text }) => {
@@ -184,7 +185,12 @@ export async function exclusive(key, fn) {
   }
 }
 export async function init() {
-  await sql.query(`CREATE TABLE IF NOT EXISTS sales_visits(person integer PRIMARY KEY REFERENCES people(id) ON DELETE CASCADE,seen timestamptz NOT NULL,opened timestamptz NOT NULL,since_at timestamptz);
+  await sql.query(`CREATE TABLE IF NOT EXISTS native_seen(
+    box integer REFERENCES vault(id) ON DELETE CASCADE, uid text, PRIMARY KEY(box,uid));
+    CREATE TABLE IF NOT EXISTS native_refs(
+    box integer REFERENCES vault(id) ON DELETE CASCADE,mid text,thread text NOT NULL,
+    rfc text,peer text NOT NULL,sent boolean NOT NULL,PRIMARY KEY(box,mid));
+    CREATE TABLE IF NOT EXISTS sales_visits(person integer PRIMARY KEY REFERENCES people(id) ON DELETE CASCADE,seen timestamptz NOT NULL,opened timestamptz NOT NULL,since_at timestamptz);
     ALTER TABLE sales_visits ADD COLUMN IF NOT EXISTS recap_opened timestamptz;
     CREATE TABLE IF NOT EXISTS login_codes(email text primary key, digest text, until_at timestamptz, tries int default 0);
     CREATE TABLE IF NOT EXISTS web_sessions(id text primary key, person int, until_at timestamptz);
@@ -193,20 +199,10 @@ export async function init() {
     DELETE FROM web_sessions WHERE until_at<now();
     DELETE FROM limits WHERE until_at<now();`)
   const builtin = await first('agents', { builtin: true })
-  const model = process.env.SALE_MODEL?.trim() || null
-  const active = !preview && Boolean(process.env.OPENAI_API_KEY?.trim())
-  if (!builtin) {
-    await add('agents', {
-      title: 'OpenAI',
-      adapter: 'responses',
-      model,
-      endpoint: 'https://api.openai.com/v1/responses',
-      builtin: true,
-      enabled: active,
-    })
-  } else if (builtin.enabled !== active || (builtin.model || null) !== model) {
-    await edit('agents', builtin.id, { model, enabled: active })
-  }
+  if (stack.memory) await installMemory(sql)
+  if (!builtin) await add('agents', { ...stack.builtin, builtin: true })
+  else if (Object.entries(stack.builtin).some(([key, value]) => builtin[key] !== value))
+    await edit('agents', builtin.id, stack.builtin)
   if (!(await first('people', { email: owner })))
     await add('people', { email: owner, name: owner.split('@')[0], role: 'admin', status: 'active' })
 }
