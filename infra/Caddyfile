@@ -1,0 +1,16 @@
+{
+  admin off
+  auto_https off
+}
+:8888 {
+  @valid {
+    path /v1/default/banks/* /health
+    header Authorization "Bearer {env.MEMORY_TOKEN}"
+  }
+  handle @valid {
+    reverse_proxy hindsight:8888 {
+      header_up -Authorization
+    }
+  }
+  respond 401
+}

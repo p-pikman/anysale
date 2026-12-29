@@ -14,5 +14,49 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+  openclaw:
+    image: ghcr.io/openclaw/openclaw:2026.12.22
+    profiles: [agents]
+    init: true
+    command: ["node", "dist/index.js", "gateway", "--bind", "lan", "--port", "18789"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    environment:
+      OPENCLAW_CONFIG_PATH: /etc/anysale/openclaw.json
+      OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      SALE_MODEL: ${SALE_MODEL:-gpt-4.1-mini}
+    volumes:
+      - ./infra/openclaw.json:/etc/anysale/openclaw.json:ro
+    tmpfs:
+      - /home/node/.openclaw:uid=1000,gid=1000,mode=0700
+    ports:
+      - "127.0.0.1:18789:18789"
+  hindsight:
+    image: images.hindsight.ai/hindsight:1.4.1
+    profiles: [agents]
+    environment:
+      HINDSIGHT_API_LLM_PROVIDER: openai
+      HINDSIGHT_API_LLM_API_KEY: ${OPENAI_API_KEY:-}
+      HINDSIGHT_API_LLM_MODEL: ${SALE_MODEL:-gpt-4.1-mini}
+      HINDSIGHT_API_EMBEDDINGS_PROVIDER: onnx
+      HINDSIGHT_API_RERANKER_PROVIDER: flashrank
+    volumes:
+      - memorydata:/home/hindsight/.pg0
+    networks: [memory]
+  memory-api:
+    image: caddy:2-alpine
+    profiles: [agents]
+    depends_on: [hindsight]
+    networks: [memory]
+    environment:
+      MEMORY_TOKEN: ${HINDSIGHT_API_KEY:-}
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+    ports:
+      - "127.0.0.1:8888:8888"
+networks:
+  memory:
 volumes:
+  memorydata:
   pgdata:

@@ -54,7 +54,7 @@ for (const file of files) {
     /\b\d{7,12}:[\w-]{32,}\b/,
     /(?:postgres(?:ql)?|https?):\/\/[^/\s:'"<>]+:[^/\s'"<>]+@/,
     /\b[A-Z0-9._%+-]+@(?:gmail\.com|yandex\.[a-z]+|hotmail\.com|outlook\.com)\b/i,
-    /(?:[a-z]:\\users\\|\/home\/[^/\s]+\/|\.sslip\.io\b)/i,
+    /(?:[a-z]:\\users\\|\/home\/(?!(?:node|hindsight)\/)[^/\s]+\/|\.sslip\.io\b)/i,
   ]
   if (patterns.some((pattern) => pattern.test(source)))
     warn(file, 'possible credential or installation detail')
@@ -80,7 +80,7 @@ for (const key of [
   'PAYLOAD_SECRET',
   'VAULT_KEY',
   'OPENAI_API_KEY',
-  'COMPOSIO_CONSUMER_KEY',
+  'COMPOSIO_CONSUMER_KEY','MAIL_PASSWORD','SMTP_PASSWORD','OPENCLAW_GATEWAY_TOKEN','HINDSIGHT_API_KEY',
 ]) {
   if (env[key] !== '') warn('.env.example', 'missing or populated ' + key)
 }

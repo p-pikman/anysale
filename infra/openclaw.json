@@ -1,0 +1,45 @@
+{
+  "gateway": {
+    "mode": "local",
+    "auth": {
+      "mode": "token"
+    },
+    "controlUi": {
+      "enabled": false
+    },
+    "http": {
+      "endpoints": {
+        "responses": {
+          "enabled": true,
+          "files": {
+            "allowUrl": false
+          },
+          "images": {
+            "allowUrl": false
+          }
+        }
+      }
+    }
+  },
+  "tools": {
+    "deny": [
+      "*"
+    ]
+  },
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "openai/${SALE_MODEL}"
+      },
+      "skipBootstrap": true
+    }
+  },
+  "browser": {
+    "enabled": false
+  },
+  "plugins": {
+    "slots": {
+      "memory": "none"
+    }
+  }
+}

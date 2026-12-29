@@ -1,0 +1,48 @@
+name: Agent stack
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'compose.yaml'
+      - 'infra/**'
+      - '.github/workflows/stack.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: node scripts/configure.mjs
+      - name: Validate and start isolated agents
+        env:
+          OPENAI_API_KEY: offline-fixture
+        run: |
+          docker compose --profile agents config --quiet
+          docker compose --profile agents up -d --quiet-pull openclaw memory-api
+      - name: Verify token boundaries and routing without inference
+        run: |
+          set -eu
+          set -a
+          . ./.env
+          set +a
+          for i in {1..100}; do
+            if curl -fsS http://127.0.0.1:18789/healthz >/dev/null 2>&1; then break; fi
+            sleep 3
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18789/v1/models)" = 401
+          curl -fsS -H "Authorization: Bearer $OPENCLAW_GATEWAY_TOKEN" http://127.0.0.1:18789/v1/models | grep -q openclaw
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8888/health)" = 401
+          for i in {1..120}; do
+            if curl -fsS -H "Authorization: Bearer $HINDSIGHT_API_KEY" http://127.0.0.1:8888/health >/dev/null 2>&1; then exit 0; fi
+            sleep 4
+          done
+          exit 1
+      - if: failure()
+        run: docker compose --profile agents logs --tail 50
+      - if: always()
+        run: docker compose --profile agents down -v
