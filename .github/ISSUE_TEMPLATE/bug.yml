@@ -1,0 +1,35 @@
+name: Bug report
+description: Reproduce unexpected behavior with fictional data.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For security issues use [private reporting](https://github.com/p-pikman/anysale/security/advisories/new).
+        Do not paste credentials, real messages, identifying photos, addresses or environment files.
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit, operating system and Node.js version
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options: [Local preview, Connected installation, Development or CI]
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal steps to reproduce
+      description: Prefer the sample campaign. Include viewport or browser details for UI problems.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true

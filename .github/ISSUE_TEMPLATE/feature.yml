@@ -1,0 +1,23 @@
+name: Feature request
+description: Describe the sales task you want to improve.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe a specific workflow using a fictional example.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What should happen?
+      description: Include how someone could verify the change.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Access, privacy and external actions
+      description: Who should see this information or authorize a message or submission?

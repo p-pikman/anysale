@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Private vulnerability report
+    url: https://github.com/p-pikman/anysale/security/advisories/new
+    about: Report access, privacy and security problems privately.
+  - name: Setup and troubleshooting
+    url: https://github.com/p-pikman/anysale/blob/main/docs/hosting.md
+    about: Check setup steps and common issues first.
