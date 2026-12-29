@@ -22,6 +22,13 @@ jobs:
         env:
           OPENAI_API_KEY: offline-fixture
         run: |
+          cat >compose.override.yaml <<'YAML'
+          services:
+            hindsight:
+              environment:
+                HINDSIGHT_API_RETAIN_EXTRACTION_MODE: chunks
+                HINDSIGHT_API_ENABLE_OBSERVATIONS: "false"
+          YAML
           docker compose --profile agents config --quiet
           docker compose --profile agents up -d --quiet-pull openclaw memory-api
       - name: Verify token boundaries and routing without inference
@@ -42,6 +49,17 @@ jobs:
             sleep 4
           done
           exit 1
+      - name: Exercise isolated graph memory with synthetic data and local embeddings
+        run: |
+          set -eu
+          . ./.env
+          bank=http://127.0.0.1:8888/v1/default/banks/ci-1-negotiation
+          headers=(-H "Authorization: Bearer $HINDSIGHT_API_KEY" -H "Content-Type: application/json")
+          curl -fsS --max-time 180 "${headers[@]}" "$bank/memories" \
+            --data '{"items":[{"document_id":"event-1","update_mode":"replace","content":"Item 1 received a request for photos by email.","tags":["category:camera","item_id:1"]}],"async":false}' | jq -e '.success'
+          curl -fsS --max-time 120 "${headers[@]}" "$bank/memories/recall" \
+            --data '{"query":"Which item received a photo request?","budget":"low","max_tokens":300,"tags":["category:camera"],"tags_match":"all_strict"}' | jq -e '.results | any(.document_id=="event-1")'
+          curl -fsS --max-time 30 "${headers[@]}" -X DELETE "$bank/documents/event-1" >/dev/null
       - if: failure()
         run: docker compose --profile agents logs --tail 50
       - if: always()

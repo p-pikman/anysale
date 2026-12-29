@@ -80,7 +80,11 @@ for (const key of [
   'PAYLOAD_SECRET',
   'VAULT_KEY',
   'OPENAI_API_KEY',
-  'COMPOSIO_CONSUMER_KEY','MAIL_PASSWORD','SMTP_PASSWORD','OPENCLAW_GATEWAY_TOKEN','HINDSIGHT_API_KEY',
+  'COMPOSIO_CONSUMER_KEY',
+  'MAIL_PASSWORD',
+  'SMTP_PASSWORD',
+  'OPENCLAW_GATEWAY_TOKEN',
+  'HINDSIGHT_API_KEY',
 ]) {
   if (env[key] !== '') warn('.env.example', 'missing or populated ' + key)
 }
